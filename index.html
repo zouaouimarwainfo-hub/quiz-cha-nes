@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chaîn’Quest – Le jeu des chaînes</title>
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--tx:#1f1b3a;--mut:#6b6788;--pri:#6c4cf5;--ok:#1fa971;--ko:#e5484d;--bd:#e2defa;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15132a;--card:#211e3d;--tx:#f1efff;--mut:#a6a2c8;--pri:#9b84ff;--ok:#3ccf91;--ko:#ff6b6f;--bd:#37335f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15132a;--card:#211e3d;--tx:#f1efff;--mut:#a6a2c8;--pri:#9b84ff;--ok:#3ccf91;--ko:#ff6b6f;--bd:#37335f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.2em 0;text-align:center}
+.sub{text-align:center;color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin:12px 0}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button{flex:1}
+button{font:inherit;cursor:pointer;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:14px;padding:12px 14px;text-align:left;transition:transform .1s}
+button:active{transform:scale(.98)}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700;text-align:center}
+button.on{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 15%,var(--card))}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--card))}
+.opts button.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 20%,var(--card))}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--pri);transition:width .3s}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--pri) 18%,var(--card));color:var(--pri)}
+code,pre,.q.m{font-family:ui-monospace,Menlo,Consolas,monospace}
+.q{font-size:1.1rem;font-weight:700;margin:.5em 0}
+.q.m{font-size:1.05rem}
+pre.code{background:color-mix(in srgb,var(--pri) 8%,var(--card));border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0;font-size:.88rem;line-height:1.45;overflow-x:auto}
+.fb{margin-top:12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--pri) 10%,var(--card))}
+.big{font-size:3rem;text-align:center}
+.row{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.fn{border-bottom:1px solid var(--bd);padding:10px 0}.fn:last-child{border:0}
+.fn b{color:var(--pri);font-family:ui-monospace,Menlo,Consolas,monospace}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🧵 Chaîn’Quest</h1>
+<p class="sub">Maîtrise les chaînes de caractères, leurs fonctions prédéfinies et les algorithmes</p>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">🎮 Jouer</button><button id="t2" onclick="tab(2)">📘 Aide-mémoire</button></div>
+<div id="play"></div>
+<div id="ref" class="hide"></div>
+</main>
+<script>
+const FN=[
+["Long(ch)","Nombre de caractères de ch (espaces compris). Les indices vont de 0 à Long(ch)-1.","Long(\"algo\") = 4"],
+["Pos(ch1, ch2)","Indice de la 1re occurrence de ch1 dans ch2, -1 si absente.","Pos(\"o\",\"bonjour\") = 1"],
+["Sous_chaine(ch, d, f)","Caractères de l’indice d jusqu’à f-1 (f exclu).","Sous_chaine(\"bonjour\",3,6) = \"jou\""],
+["Effacer(ch, d, f)","Supprime les caractères de l’indice d jusqu’à f-1 (f exclu).","Effacer(\"bonjour\",0,3) = \"jour\""],
+["Majus(ch)","Convertit ch en majuscules.","Majus(\"abc\") = \"ABC\""],
+["Convch(n)","Convertit le nombre n en chaîne.","Convch(45) = \"45\""],
+["Valeur(ch)","Convertit ch (numérique) en nombre.","Valeur(\"123\") = 123"],
+["Estnum(ch)","Vrai si ch ne contient que des chiffres.","Estnum(\"2026\") = Vrai"]];
+const B=[
+["Rôle","Quelle fonction donne le nombre de caractères d’une chaîne ?","Long",["Pos","Sous_chaine","Valeur"],"Long(ch) compte tous les caractères, espaces inclus."],
+["Rôle","Quelle fonction cherche la position d’une sous-chaîne ?","Pos",["Long","Effacer","Estnum"],"Pos renvoie l’indice de la 1re occurrence, ou -1 si absente."],
+["Rôle","Quelle fonction extrait une partie d’une chaîne ?","Sous_chaine",["Effacer","Majus","Convch"],"Sous_chaine(ch, d, f) prend les indices d à f-1."],
+["Rôle","Quelle fonction supprime une partie d’une chaîne ?","Effacer",["Sous_chaine","Pos","Valeur"],"Effacer(ch, d, f) retire les indices d à f-1."],
+["Rôle","Quelle fonction met une chaîne en majuscules ?","Majus",["Convch","Sous_chaine","Long"],"Majus(ch) transforme chaque lettre en majuscule."],
+["Rôle","Quelle fonction transforme un nombre en chaîne ?","Convch",["Valeur","Estnum","Majus"],"Convch(n) renvoie la chaîne correspondant à n."],
+["Rôle","Quelle fonction transforme une chaîne en nombre ?","Valeur",["Convch","Estnum","Sous_chaine"],"Valeur(ch) renvoie le nombre représenté par ch."],
+["Rôle","Quelle fonction vérifie qu’une chaîne ne contient que des chiffres ?","Estnum",["Valeur","Pos","Long"],"Estnum(ch) renvoie Vrai ou Faux, sans convertir."],
+["Rôle","Que renvoie Pos si la sous-chaîne est absente ?","-1",["0","1","Long(ch)"],"0 est un indice valide, donc Pos renvoie -1."],
+["Rôle","Quel est l’indice du dernier caractère de ch ?","Long(ch) - 1",["Long(ch)","Long(ch) + 1","1"],"Les indices commencent à 0."],
+["Résultat","Long(\"algorithme\") = ?","10",["9","11","8"],"a-l-g-o-r-i-t-h-m-e : 10 caractères."],
+["Résultat","Long(\"Bon jour\") = ?","8",["7","9","6"],"L’espace est un caractère : 3 + 1 + 4 = 8."],
+["Résultat","Pos(\"o\", \"bonjour\") = ?","1",["2","0","4"],"b(0) o(1) : indices à partir de 0, 1re occurrence."],
+["Résultat","Pos(\"z\", \"bonjour\") = ?","-1",["0","1","7"],"Absent → Pos renvoie -1."],
+["Résultat","Pos(\"jour\", \"bonjour\") = ?","3",["4","0","-1"],"« jour » commence à l’indice 3."],
+["Résultat","ch ← \"info\" ; ch[0] = ?","\"i\"",["\"n\"","\"f\"","\"o\""],"Le 1er caractère a l’indice 0."],
+["Résultat","ch ← \"info\" ; ch[Long(ch)-1] = ?","\"o\"",["\"f\"","\"i\"","erreur"],"Dernier indice : 3, soit « o »."],
+["Résultat","Sous_chaine(\"programme\", 0, 4) = ?","\"prog\"",["\"rogr\"","\"progr\"","\"prgm\""],"Indices 0, 1, 2, 3 : f=4 est exclu."],
+["Résultat","Sous_chaine(\"bonjour\", 3, 6) = ?","\"jou\"",["\"jour\"","\"our\"","\"njo\""],"b0 o1 n2 j3 o4 u5 r6 : indices 3 à 5."],
+["Résultat","Effacer(\"bonjour\", 0, 3) = ?","\"jour\"",["\"bonj\"","\"our\"","\"bon\""],"On supprime les indices 0, 1, 2 : « bon »."],
+["Résultat","Effacer(\"chaine\", 1, 4) = ?","\"cne\"",["\"chne\"","\"cine\"","\"cn\""],"c0 h1 a2 i3 n4 e5 : on enlève h, a, i."],
+["Résultat","Majus(\"Algo 2026\") = ?","\"ALGO 2026\"",["\"algo 2026\"","\"Algo 2026\"","\"ALGO\""],"Les chiffres et l’espace ne changent pas."],
+["Résultat","Long(Convch(120)) = ?","3",["1","120","2"],"Convch(120) = \"120\" : trois caractères."],
+["Résultat","Valeur(\"305\") + 1 = ?","306",["305","\"3051\"","1"],"Valeur donne le nombre 305, on peut calculer."],
+["Résultat","Convch(12) + Convch(30) = ?","\"1230\"",["42","\"42\"","\"12 30\""],"Ce sont des chaînes : + les concatène."],
+["Résultat","Estnum(\"2026\") = ?","Vrai",["Faux","2026","4"],"Que des chiffres → Vrai."],
+["Résultat","Estnum(\"20a6\") = ?","Faux",["Vrai","2","0"],"La lettre « a » rend la chaîne non numérique."],
+["Combo","Long(Sous_chaine(\"algorithme\", 0, 4)) = ?","4",["10","6","3"],"Sous_chaine donne \"algo\" : longueur 4."],
+["Combo","Pos(\"a\", Majus(\"banane\")) = ?","-1",["1","3","0"],"Majus donne \"BANANE\" : « a » minuscule absent !"],
+["Combo","Long(Effacer(\"bonjour\", 0, 3)) = ?","4",["7","3","10"],"Effacer donne \"jour\" : 4 caractères."],
+["Algo",`Que fait cet algorithme ?
+
+n ← 0
+Pour i de 0 à Long(ch)-1 faire
+  Si ch[i] = " " alors
+    n ← n + 1
+  Fin Si
+Fin Pour`,"Il compte les espaces de ch",["Il supprime les espaces de ch","Il calcule la longueur de ch","Il cherche le 1er espace"],"n augmente à chaque espace rencontré : c’est un compteur."],
+["Algo",`Que fait cet algorithme ?
+
+r ← ""
+Pour i de Long(ch)-1 à 0 (pas -1) faire
+  r ← r + ch[i]
+Fin Pour`,"Il construit l’inverse de ch",["Il copie ch","Il met ch en majuscules","Il supprime les doublons"],"On lit ch de la fin vers le début en construisant r."],
+["Algo",`Que fait cet algorithme ?
+
+ok ← Vrai
+Pour i de 0 à Long(ch) div 2 - 1 faire
+  Si ch[i] ≠ ch[Long(ch)-1-i] alors
+    ok ← Faux
+  Fin Si
+Fin Pour`,"Il vérifie si ch est un palindrome",["Il inverse ch","Il compte les lettres identiques","Il trie ch"],"On compare chaque caractère avec son symétrique."],
+["Algo",`Que fait cet algorithme ?
+
+n ← 0
+Pour i de 0 à Long(ch)-1 faire
+  Si Pos(Majus(ch[i]), "AEIOUY") ≠ -1 alors
+    n ← n + 1
+  Fin Si
+Fin Pour`,"Il compte les voyelles de ch",["Il compte les consonnes","Il met les voyelles en majuscules","Il supprime les voyelles"],"Un caractère trouvé dans « AEIOUY » (Pos ≠ -1) est une voyelle."],
+["Algo",`Que fait cet algorithme ?
+
+s ← 0
+Pour i de 0 à Long(ch)-1 faire
+  Si Estnum(ch[i]) alors
+    s ← s + Valeur(ch[i])
+  Fin Si
+Fin Pour`,"Il calcule la somme des chiffres de ch",["Il compte les chiffres de ch","Il convertit ch en nombre","Il supprime les chiffres"],"On additionne la valeur de chaque caractère numérique."],
+["Algo",`Que fait cet algorithme ?
+
+r ← ""
+Pour i de 0 à Long(ch)-1 faire
+  Si ch[i] ≠ " " alors
+    r ← r + ch[i]
+  Fin Si
+Fin Pour`,"Il supprime les espaces de ch",["Il compte les espaces","Il inverse ch","Il remplace les espaces par des tirets"],"Seuls les caractères différents de l’espace sont recopiés dans r."],
+["Algo",`Que fait cet algorithme ?
+
+i ← 0
+Tant que i < Long(ch) et ch[i] ≠ "a" faire
+  i ← i + 1
+Fin Tant que
+Si i = Long(ch) alors
+  i ← -1
+Fin Si`,"Il cherche l’indice du 1er « a » (comme Pos)",["Il compte les « a »","Il supprime le 1er « a »","Il vérifie que ch est numérique"],"La boucle s’arrête au 1er « a » ; -1 si on atteint la fin."],
+["Algo",`Que fait cet algorithme ?
+
+ok ← Vrai
+Pour i de 0 à Long(ch)-1 faire
+  Si non (ch[i] ≥ "0" et ch[i] ≤ "9") alors
+    ok ← Faux
+  Fin Si
+Fin Pour`,"Il vérifie que ch ne contient que des chiffres",["Il calcule la valeur de ch","Il compte les chiffres","Il cherche un chiffre dans ch"],"C’est le rôle de la fonction Estnum."],
+["Algo",`Que fait cet algorithme ?
+
+r ← Majus(ch[0]) + Sous_chaine(ch, 1, Long(ch))`,"Il met la 1re lettre de ch en majuscule",["Il met tout ch en majuscules","Il supprime la 1re lettre","Il inverse ch"],"1re lettre en majuscule + le reste inchangé."],
+["Algo",`Que vaut r à la fin ?
+
+ch ← "abc"
+r ← ""
+Pour i de 0 à Long(ch)-1 faire
+  r ← ch[i] + r
+Fin Pour`,"\"cba\"",["\"abc\"","\"bca\"","\"acb\""],"Chaque lettre est ajoutée devant : a → ba → cba."]];
+const $=s=>document.querySelector(s);
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let best=0;try{best=+localStorage.getItem("cq-best")||0}catch(e){}
+let G=null,cat="Tout";
+function tab(n){$("#play").classList.toggle("hide",n!=1);$("#ref").classList.toggle("hide",n!=2);$("#t1").classList.toggle("on",n==1);$("#t2").classList.toggle("on",n==2)}
+function home(){
+  const L={Tout:"🎲 Tout",Rôle:"🧩 Rôles",Résultat:"🔍 Résultats",Combo:"⚡ Combos",Algo:"🧠 Que fait cet algo ?"};
+  $("#play").innerHTML=`<div class="card"><div class="big">🧵</div>
+  <p>10 questions, 3 vies. Les bonnes réponses rapportent des points, les séries font des bonus.</p>
+  <p><b>Thème :</b></p><div class="row" id="cats"></div>
+  <p style="color:var(--mut)">🏆 Meilleur score : <b>${best}</b></p>
+  <button class="pri" style="width:100%" onclick="start()">Jouer</button></div>`;
+  Object.keys(L).forEach(c=>{const b=document.createElement("button");b.textContent=L[c];b.className=c==cat?"on":"";b.onclick=()=>{cat=c;home()};$("#cats").appendChild(b)});
+}
+function start(){
+  const pool=B.filter(q=>cat=="Tout"||q[0]==cat);
+  G={qs:sh(pool).slice(0,10),i:0,s:0,v:3,st:0,ok:0,done:false};ask();
+}
+function ask(){
+  const q=G.qs[G.i],parts=q[1].split("\n\n");G.done=false;
+  $("#play").innerHTML=`<div class="card"><div class="hud"><span id="hv"></span><span>🔥 ${G.st}</span><span>⭐ ${G.s}</span></div>
+  <div class="bar"><i style="width:${G.i/G.qs.length*100}%"></i></div>
+  <span class="tag">${q[0]}</span><div class="q"></div><pre class="code hide"></pre><div class="opts" id="o"></div><div id="f"></div></div>`;
+  $("#hv").textContent="❤️".repeat(G.v);
+  $(".q").textContent=parts[0];
+  if(parts[1]){$(".q").classList.remove("m");const p=$("pre.code");p.textContent=parts[1];p.classList.remove("hide")}else $(".q").classList.add("m");
+  sh([q[2],...q[3]]).forEach(o=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>pick(b,o);$("#o").appendChild(b)});
+}
+function pick(b,o){
+  if(G.done)return;G.done=true;const q=G.qs[G.i],good=o===q[2];
+  [...$("#o").children].forEach(x=>{if(x.textContent===q[2])x.classList.add("ok")});
+  if(good){G.st++;G.ok++;G.s+=10+Math.min(G.st-1,5)*2}else{b.classList.add("ko");G.st=0;G.v--}
+  const last=G.v==0||G.i==G.qs.length-1;
+  $("#f").innerHTML=`<div class="fb"><b>${good?"✅ Bravo !":"❌ Raté…"}</b><br><span id="ex"></span></div><button class="pri" style="width:100%;margin-top:10px" id="nx">${last?"Voir le résultat":"Suivant"}</button>`;
+  $("#ex").textContent=q[4];
+  $("#nx").onclick=()=>{if(last)end();else{G.i++;ask()}};
+}
+function end(){
+  if(G.s>best){best=G.s;try{localStorage.setItem("cq-best",best)}catch(e){}}
+  const p=G.ok/G.qs.length,t=p==1?["👑","Maître des chaînes !"]:p>=.7?["🏅","Très bien joué !"]:p>=.4?["👍","Pas mal, continue !"]:["🌱","Relis l’aide-mémoire et réessaie !"];
+  $("#play").innerHTML=`<div class="card"><div class="big">${t[0]}</div><h2 style="text-align:center;margin:0">${t[1]}</h2>
+  <p style="text-align:center">${G.ok}/${G.qs.length} bonnes réponses · ⭐ ${G.s} points<br>🏆 Meilleur : ${best}</p>
+  <button class="pri" style="width:100%" onclick="start()">Rejouer</button>
+  <button style="width:100%;margin-top:8px" onclick="home()">Changer de thème</button></div>`;
+}
+$("#ref").innerHTML=`<div class="card"><b>Fonctions prédéfinies sur les chaînes</b>${FN.map(f=>`<div class="fn"><b>${f[0]}</b><br>${f[1]}<br><code>${f[2]}</code></div>`).join("")}</div>
+<div class="card"><b>Indices</b><br>Le 1er caractère de ch est ch[0], le dernier est ch[Long(ch)-1].</div>
+<div class="card"><b>Rôle d’un algorithme</b><br>Pour deviner ce que fait un algorithme : repère l’initialisation (compteur, somme, chaîne vide), la boucle qui parcourt ch, la condition, puis ce qui est modifié à chaque tour.</div>`;
+home();
+</script>
+</body>
+</html>
